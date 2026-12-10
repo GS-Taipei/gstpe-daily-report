@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>GSTPE 全產品日報 — 2026-12-09</title>
+<style>
+/* =============================================================================
+   AI Operation Hub — 共用 Design Token
+   本次工作環境中找不到既有的 theme.css，以下為起始版本。
+   若專案已有其他工具在用的 theme.css，請以那份為準，覆蓋這個檔案，
+   並確保下方變數名稱對得上，web_report.html.j2 才不用改動。
+   ============================================================================= */
+
+:root {
+  /* --- 品牌色 --- */
+  --color-primary: #4F46E5;
+  --color-primary-dark: #4338CA;
+  --color-bg: #F7F8FA;
+  --color-surface: #FFFFFF;
+  --color-border: #E5E7EB;
+
+  /* --- 文字色 --- */
+  --color-text-primary: #111827;
+  --color-text-secondary: #6B7280;
+  --color-text-inverse: #FFFFFF;
+
+  /* --- 狀態色（對應 status: ok / warning / critical） --- */
+  --color-status-ok: #16A34A;
+  --color-status-ok-bg: #DCFCE7;
+  --color-status-warning: #EA580C;
+  --color-status-warning-bg: #FFEDD5;
+  --color-status-critical: #DC2626;
+  --color-status-critical-bg: #FEE2E2;
+
+  /* --- 字體 --- */
+  --font-family-base: "Inter", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 20px;
+  --font-size-xl: 28px;
+
+  /* --- 間距 --- */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+
+  /* --- 圓角 / 陰影 --- */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* -----------------------------------------------------------------------
+   注意：Email 版不能使用這份 CSS 變數（Email 客戶端不支援 CSS variables），
+   email_report.html.j2 需要把上面色碼直接轉成 hex 寫死在 inline style 裡。
+   兩份色碼須手動保持一致，若之後改色，請同步更新兩處。
+   ----------------------------------------------------------------------- */
+
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--font-family-base);
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-md);
+}
+.container { max-width: 960px; margin: 0 auto; padding: var(--spacing-lg); }
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--spacing-lg);
+}
+.header .title-row { display: flex; align-items: center; gap: var(--spacing-sm); margin: 0 0 var(--spacing-xs) 0; }
+.header .title-row img { height: 40px; width: auto; }
+.header h1 { font-size: var(--font-size-xl); margin: 0; }
+.header .meta { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.actions button {
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  margin-left: var(--spacing-sm);
+}
+.actions button:hover { background: var(--color-bg); }
+
+.overview {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+}
+.overview-card {
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--spacing-md);
+  border-left: 4px solid transparent;
+  text-align: left;
+}
+.overview-card .label { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.overview-card .value { font-size: 32px; font-weight: 700; margin-top: var(--spacing-xs); }
+.overview-card .sub-value { font-size: var(--font-size-xs); color: var(--color-text-secondary); margin-top: 2px; }
+
+/* 月度達成率卡片左側色條，用不同顏色區分三個範圍，純裝飾不帶燈號語意
+   （不像 .dot/.progress-fill 的 ok/warning/critical 是真的狀態判斷） */
+.overview-card.accent-twhkmo { border-left-color: var(--color-status-ok); }
+.overview-card.accent-sgmy { border-left-color: var(--color-status-warning); }
+
+/* 【2026-09-09調整，見對話紀錄「月份希望更顯眼一些」】原本即日/月度兩排
+   卡片視覺權重完全一樣，只靠上方文字label區分，使用者反映一眼看不出差
+   異、要細看才分得出來。改成方案A：月度是主要視覺焦點，全產品那張用
+   實心底色強調（因為它是最重要的總數），數字也加大；即日改成
+   .daily-strip 那種扁平、淡色的細條，資訊量一樣（label/數值/$明細都還在）
+   但視覺上刻意做得不搶眼，一眼就能分辨「這排是次要的即時參考，那排才是
+   真正要看的月度進度」。 */
+.overview-card.accent-all {
+  background: var(--color-primary);
+  border-left-color: transparent;
+}
+.overview-card.accent-all .label,
+.overview-card.accent-all .value,
+.overview-card.accent-all .sub-value {
+  color: var(--color-text-inverse);
+}
+
+.daily-strip-caption {
+  font-size: 10px;
+  color: var(--color-text-secondary);
+  margin-bottom: 4px;
+}
+.daily-strip {
+  display: flex;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-lg);
+}
+.daily-strip-item {
+  flex: 1;
+  background: var(--color-bg);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  border-left: 3px solid transparent;
+}
+/* 【2026-09-10調整，見對話紀錄「希望還是要有線條或色塊差異」】三個桶子
+   （全產品/TWHKMO/SGMY）跟月度卡片共用同一組識別色，讓使用者一眼就能
+   把上面細條跟下面月度卡片對起來看是同一組分類，色條做細一點（3px，
+   月度卡片是4px）維持「這排是次要參考」的視覺層級，不會搶過月度卡片。 */
+.daily-strip-item.accent-all { border-left-color: var(--color-primary); }
+.daily-strip-item.accent-twhkmo { border-left-color: var(--color-status-ok); }
+.daily-strip-item.accent-sgmy { border-left-color: var(--color-status-warning); }
+.daily-strip-item .row-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.daily-strip-item .label { font-size: var(--font-size-xs); color: var(--color-text-secondary); white-space: nowrap; }
+.daily-strip-item .value { font-size: var(--font-size-sm); font-weight: 700; white-space: nowrap; }
+.daily-strip-item .sub-value { font-size: 10px; color: var(--color-text-secondary); margin-top: 2px; }
+
+.section-label {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  font-weight: 600;
+  margin-bottom: var(--spacing-sm);
+}
+
+.game-list {
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+.game-row, .game-row-header {
+  display: grid;
+  grid-template-columns: 24px 2fr 0.65fr 0.5fr 0.45fr 0.8fr 1fr 0.7fr;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md);
+  border-bottom: 1px solid var(--color-border);
+}
+.game-row { cursor: pointer; }
+.game-row:last-child { border-bottom: none; }
+.game-row:hover { background: var(--color-bg); }
+.game-row-header {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  font-weight: 600;
+  background: var(--color-bg);
+}
+
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.dot.ok { background: var(--color-status-ok); }
+.dot.warning { background: var(--color-status-warning); }
+.dot.critical { background: var(--color-status-critical); }
+.dot.unknown, .dot.data_error { background: var(--color-text-secondary); }
+
+.game-name { font-weight: 600; white-space: nowrap; }
+.change-up { color: var(--color-status-ok); }
+.change-down { color: var(--color-status-critical); }
+
+.progress-track {
+  background: var(--color-bg);
+  border-radius: var(--radius-sm);
+  height: 8px;
+  overflow: hidden;
+}
+.progress-fill { height: 100%; border-radius: var(--radius-sm); }
+.progress-fill.ok { background: var(--color-status-ok); }
+.progress-fill.warning { background: var(--color-status-warning); }
+.progress-fill.critical { background: var(--color-status-critical); }
+.progress-label { font-size: var(--font-size-xs); color: var(--color-text-secondary); margin-top: 2px; }
+
+/* 即期達成率：故意跟左邊的進度條(.progress-track/.progress-fill)長得不一樣，
+   純文字badge樣式，一眼就能跟「本日達成率」的進度條分開，不會看錯是哪個
+   時間尺度的數字（見對話紀錄「即期達成率」的討論）。*/
+.period-ach-badge {
+  display: inline-block;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 10px;
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+}
+/* 用寫死的淺色底色（不是color-mix()）是故意的：Email版共用同一套class，
+   Outlook/Gmail等信箱用戶端對新版CSS函式支援很差，寫死hex色碼保證兩邊都
+   能正常顯示，跟theme_tokens.css裡--color-status-*對應的深色文字搭配。 */
+.period-ach-badge.ok { background: #e6f7ec; color: var(--color-status-ok); }
+.period-ach-badge.warning { background: #fdf0e4; color: var(--color-status-warning); }
+.period-ach-badge.critical { background: #fdecea; color: var(--color-status-critical); }
+
+.game-detail {
+  display: none;
+  padding: 0 var(--spacing-md) var(--spacing-lg) var(--spacing-md);
+  background: var(--color-bg);
+}
+.game-detail.open { display: block; }
+
+.insight-box {
+  background: var(--color-surface);
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  padding: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+}
+.insight-box.empty { color: var(--color-text-secondary); font-style: italic; }
+
+.metric-cards {
+  display: grid;
+  /* 從固定4欄改成auto-fit，因為現在有5張卡（新增「即期累計達成率」），
+     固定4欄會讓第5張卡獨佔一整行、旁邊空3欄很奇怪；auto-fit會自動決定
+     每行放幾張，卡片數量以後再變動也不用回來調這裡。 */
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
+}
+.metric-card {
+  background: var(--color-surface);
+  border-radius: var(--radius-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  text-align: center;
+}
+.metric-card .label { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+.metric-card .value { font-size: var(--font-size-lg); font-weight: 700; margin-top: 2px; }
+.metric-card .value.highlight { color: var(--color-status-warning); }
+
+.trend-chart { background: var(--color-surface); border-radius: var(--radius-sm); padding: var(--spacing-md); }
+.trend-chart .title { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-bottom: var(--spacing-sm); }
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+.bar { width: 60%; background: var(--color-primary); border-radius: 3px 3px 0 0; min-height: 2px; }
+.bar-date { font-size: var(--font-size-xs); color: var(--color-text-secondary); margin-top: 4px; }
+
+.error-note { color: var(--color-status-critical); font-size: var(--font-size-sm); padding: var(--spacing-md); }
+
+@media print {
+  .actions { display: none !important; }
+  body { background: #fff; }
+  .game-detail { display: block !important; }
+  .game-row { cursor: default; }
+  .overview { grid-template-columns: repeat(3, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div>
+      <div class="title-row">
+        <img src="data:image/png;base64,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" alt="VNG">
+        <h1>GSTPE 全產品日報</h1>
+      </div>
+      <div class="meta">資料日期：2026-12-09　生成時間：2026-12-10T16:31:18.475145+08:00</div>
+    </div>
+    <div class="actions">
+      <button onclick="window.print()">下載 PDF</button>
+      <button onclick="copySummary()">複製摘要</button>
+    </div>
+  </div>
+
+  
+  
+  <div class="daily-strip-caption">累計期間：12/1~12/9</div>
+  
+  
+  <div class="daily-strip">
+    <div class="daily-strip-item accent-all">
+      
+      <div class="row-top">
+        <span class="label">全產品累計達成率</span>
+        <span class="value">110.9%</span>
+      </div>
+      <div class="sub-value">
+        $147,977 / $133,409
+      </div>
+    </div>
+    <div class="daily-strip-item accent-twhkmo">
+      
+      <div class="row-top">
+        <span class="label">TWHKMO累計達成率</span>
+        <span class="value">105.3%</span>
+      </div>
+      <div class="sub-value">
+        $91,346 / $86,744
+      </div>
+    </div>
+    <div class="daily-strip-item accent-sgmy">
+      
+      <div class="row-top">
+        <span class="label">SGMY累計達成率</span>
+        <span class="value">121.4%</span>
+      </div>
+      <div class="sub-value">
+        $56,631 / $46,665
+      </div>
+    </div>
+  </div>
+  
+
+  
+  <div class="section-label">12月份達成率總覽</div>
+  <div class="overview">
+    <div class="overview-card accent-all">
+      <div class="label">全產品達成率</div>
+      
+      <div class="value">
+        32.8%
+      </div>
+      <div class="sub-value">
+        營收 $147,977 /
+        目標 $451,000
+      </div>
+    </div>
+    <div class="overview-card accent-twhkmo">
+      <div class="label">TWHKMO達成率</div>
+      
+      <div class="value">
+        30.9%
+      </div>
+      <div class="sub-value">
+        營收 $91,346 /
+        目標 $296,000
+      </div>
+    </div>
+    <div class="overview-card accent-sgmy">
+      <div class="label">SGMY達成率</div>
+      
+      <div class="value">
+        36.5%
+      </div>
+      <div class="sub-value">
+        營收 $56,631 /
+        目標 $155,000
+      </div>
+    </div>
+  </div>
+  
+
+  <div class="overview">
+    <div class="overview-card">
+      <div class="label">全產品總營收</div>
+      <div class="value">$16,439</div>
+    </div>
+    <div class="overview-card">
+      <div class="label">全產品總 DAU</div>
+      <div class="value">6,181</div>
+    </div>
+    <div class="overview-card">
+      <div class="label">需留意產品數量</div>
+      <div class="value">3 / 5</div>
+    </div>
+  </div>
+
+  <div class="game-list">
+    <div class="game-row-header">
+      <div></div>
+      <div>產品</div>
+      <div>營收</div>
+      <div>DAU</div>
+      <div>NRU</div>
+      <div>營收較昨日</div>
+      <div>本日達成率</div>
+      <div>即期達成率</div>
+    </div>
+    
+    <div class="game-row" onclick="toggleDetail('gno_twhkmo')">
+      <div class="dot critical"></div>
+      <div class="game-name">GNO-TWHKMO</div>
+
+      
+        <div>$3,187</div>
+        <div>1,284</div>
+        <div>26</div>
+        <div class="change-up">
+          
+            +69.4%
+          
+        </div>
+        <div>
+          
+          
+            <div class="progress-track">
+              <div class="progress-fill critical" style="width: 69.57%;"></div>
+            </div>
+            <div class="progress-label">69.6%</div>
+          
+        </div>
+        <div>
+          
+            <span class="period-ach-badge warning">
+              93.4%
+            </span>
+          
+        </div>
+      
+    </div>
+
+    <div class="game-detail" id="detail-gno_twhkmo">
+      
+        <div class="insight-box ">
+          【系統摘要】營收 $3,187（日達成率 69.6%），較昨日 +69.4%，前 6 日平均 $4,124；本月累計達成 27.2%（時間進度 29%，與時間進度相當）；同期進行中活動：幸運連線機（至12/9）、反轉大作戰（至12/9）、訂單大作戰（至12/16）。
+        </div>
+
+        <div class="metric-cards">
+          <div class="metric-card">
+            <div class="label">ARPU</div>
+            <div class="value">$2.48</div>
+          </div>
+          <div class="metric-card">
+            <div class="label">ARPPU</div>
+            <div class="value">$51.41</div>
+          </div>
+          <div class="metric-card">
+            <div class="label">Pay Rate</div>
+            <div class="value">5.00%</div>
+          </div>
+          <div class="metric-card">
+            <div class="label">月營收達成率</div>
+            <div class="value highlight">
+              
+              27%
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="label">即期(9/1~今日)累計達成率</div>
+            <div class="value highlight">
+              
+              93%
+            </div>
+          </div>
+        </div>
+
+        <div class="trend-chart">
+          <div class="title">近 7 日營收趨勢</div>
+          
+          <div class="bars">
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 100.0%;"
+                   title="12/3: $7,155"></div>
+              <div class="bar-date">12/3</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 93.00748758475422%;"
+                   title="12/4: $6,654"></div>
+              <div class="bar-date">12/4</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 43.734791061861685%;"
+                   title="12/5: $3,129"></div>
+              <div class="bar-date">12/5</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 35.466999137606905%;"
+                   title="12/6: $2,537"></div>
+              <div class="bar-date">12/6</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 47.36704540213096%;"
+                   title="12/7: $3,389"></div>
+              <div class="bar-date">12/7</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 26.301451811514692%;"
+                   title="12/8: $1,882"></div>
+              <div class="bar-date">12/8</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 44.54840373414811%;"
+                   title="12/9: $3,187"></div>
+              <div class="bar-date">12/9</div>
+            </div>
+            
+          </div>
+        </div>
+      
+    </div>
+    
+    <div class="game-row" onclick="toggleDetail('gno_sgmy')">
+      <div class="dot critical"></div>
+      <div class="game-name">GNO-SGMY</div>
+
+      
+        <div>$1,949</div>
+        <div>1,325</div>
+        <div>50</div>
+        <div class="change-down">
+          
+            -41.0%
+          
+        </div>
+        <div>
+          
+          
+            <div class="progress-track">
+              <div class="progress-fill critical" style="width: 63.18%;"></div>
+            </div>
+            <div class="progress-label">63.2%</div>
+          
+        </div>
+        <div>
+          
+            <span class="period-ach-badge ok">
+              113.3%
+            </span>
+          
+        </div>
+      
+    </div>
+
+    <div class="game-detail" id="detail-gno_sgmy">
+      
+        <div class="insight-box ">
+          【系統摘要】營收 $1,949（日達成率 63.2%），較昨日 -41.0%，前 6 日平均 $4,314；本月累計達成 33.1%（時間進度 29%，與時間進度相當）；同期進行中活動同 GNO-TWHKMO。
+        </div>
+
+        <div class="metric-cards">
+          <div class="metric-card">
+            <div class="label">ARPU</div>
+            <div class="value">$1.47</div>
+          </div>
+          <div class="metric-card">
+            <div class="label">ARPPU</div>
+            <div class="value">$27.85</div>
+          </div>
+          <div class="metric-card">
+            <div class="label">Pay Rate</div>
+            <div class="value">5.00%</div>
+          </div>
+          <div class="metric-card">
+            <div class="label">月營收達成率</div>
+            <div class="value highlight">
+              
+              33%
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="label">即期(9/1~今日)累計達成率</div>
+            <div class="value highlight">
+              
+              113%
+            </div>
+          </div>
+        </div>
+
+        <div class="trend-chart">
+          <div class="title">近 7 日營收趨勢</div>
+          
+          <div class="bars">
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 92.8480177561561%;"
+                   title="12/3: $5,756"></div>
+              <div class="bar-date">12/3</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 43.721630959716364%;"
+                   title="12/4: $2,711"></div>
+              <div class="bar-date">12/4</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 76.92844953012643%;"
+                   title="12/5: $4,769"></div>
+              <div class="bar-date">12/5</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 50.73037676988938%;"
+                   title="12/6: $3,145"></div>
+              <div class="bar-date">12/6</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 100.0%;"
+                   title="12/7: $6,200"></div>
+              <div class="bar-date">12/7</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 53.24314384615633%;"
+                   title="12/8: $3,301"></div>
+              <div class="bar-date">12/8</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 31.4415263067905%;"
+                   title="12/9: $1,949"></div>
+              <div class="bar-date">12/9</div>
+            </div>
+            
+          </div>
+        </div>
+      
+    </div>
+    
+    <div class="game-row" onclick="toggleDetail('csb')">
+      <div class="dot ok"></div>
+      <div class="game-name">CSB</div>
+
+      
+        <div>$3,634</div>
+        <div>1,620</div>
+        <div>20</div>
+        <div class="change-up">
+          
+            +134.4%
+          
+        </div>
+        <div>
+          
+          
+            <div class="progress-track">
+              <div class="progress-fill ok" style="width: 100%;"></div>
+            </div>
+            <div class="progress-label">167.0%</div>
+          
+        </div>
+        <div>
+          
+            <span class="period-ach-badge ok">
+              105.2%
+            </span>
+          
+        </div>
+      
+    </div>
+
+    <div class="game-detail" id="detail-csb">
+      
+        <div class="insight-box ">
+          【系統摘要】營收 $3,634（日達成率 167.0%），較昨日 +134.4%，前 6 日平均 $1,922；本月累計達成 25.8%（時間進度 29%，與時間進度相當）；同期進行中活動：許願戰令／狩獵戰令（至12/15）、鬪魂＋7日任務（至12/15）、改版前活動（至12/15） 等4項。
+        </div>
+
+        <div class="metric-cards">
+          <div class="metric-card">
+            <div class="label">ARPU</div>
+            <div class="value">$2.24</div>
+          </div>
+          <div class="metric-card">
+            <div class="label">ARPPU</div>
+            <div class="value">$93.19</div>
+          </div>
+          <div class="metric-card">
+            <div class="label">Pay Rate</div>
+            <div class="value">2.00%</div>
+          </div>
+          <div class="metric-card">
+            <div class="label">月營收達成率</div>
+            <div class="value highlight">
+              
+              26%
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="label">即期(9/1~今日)累計達成率</div>
+            <div class="value highlight">
+              
+              105%
+            </div>
+          </div>
+        </div>
+
+        <div class="trend-chart">
+          <div class="title">近 7 日營收趨勢</div>
+          
+          <div class="bars">
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 50.50531453869584%;"
+                   title="12/3: $1,836"></div>
+              <div class="bar-date">12/3</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 83.03832576209908%;"
+                   title="12/4: $3,018"></div>
+              <div class="bar-date">12/4</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 68.1424841169171%;"
+                   title="12/5: $2,477"></div>
+              <div class="bar-date">12/5</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 42.99754840591354%;"
+                   title="12/6: $1,563"></div>
+              <div class="bar-date">12/6</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 29.88138246793805%;"
+                   title="12/7: $1,086"></div>
+              <div class="bar-date">12/7</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 42.66819283672273%;"
+                   title="12/8: $1,551"></div>
+              <div class="bar-date">12/8</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 100.0%;"
+                   title="12/9: $3,634"></div>
+              <div class="bar-date">12/9</div>
+            </div>
+            
+          </div>
+        </div>
+      
+    </div>
+    
+    <div class="game-row" onclick="toggleDetail('ms_twhkmo')">
+      <div class="dot warning"></div>
+      <div class="game-name">MS-TWHKMO</div>
+
+      
+        <div>$3,968</div>
+        <div>1,070</div>
+        <div>39</div>
+        <div class="change-down">
+          
+            -81.5%
+          
+        </div>
+        <div>
+          
+          
+            <div class="progress-track">
+              <div class="progress-fill warning" style="width: 79.49000000000001%;"></div>
+            </div>
+            <div class="progress-label">79.5%</div>
+          
+        </div>
+        <div>
+          
+            <span class="period-ach-badge ok">
+              128.1%
+            </span>
+          
+        </div>
+      
+    </div>
+
+    <div class="game-detail" id="detail-ms_twhkmo">
+      
+        <div class="insight-box ">
+          【系統摘要】營收 $3,968（日達成率 79.5%），較昨日 -81.5%，前 6 日平均 $3,997；本月累計達成 45.5%（時間進度 29%，領先時間進度）；同期進行中活動：英雄挖寶活動（至12/14）、神燈許願（至12/14）。
+        </div>
+
+        <div class="metric-cards">
+          <div class="metric-card">
+            <div class="label">ARPU</div>
+            <div class="value">$3.71</div>
+          </div>
+          <div class="metric-card">
+            <div class="label">ARPPU</div>
+            <div class="value">$33.35</div>
+          </div>
+          <div class="metric-card">
+            <div class="label">Pay Rate</div>
+            <div class="value">11.00%</div>
+          </div>
+          <div class="metric-card">
+            <div class="label">月營收達成率</div>
+            <div class="value highlight">
+              
+              45%
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="label">即期(9/1~今日)累計達成率</div>
+            <div class="value highlight">
+              
+              128%
+            </div>
+          </div>
+        </div>
+
+        <div class="trend-chart">
+          <div class="title">近 7 日營收趨勢</div>
+          
+          <div class="bars">
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 3.7368638816159887%;"
+                   title="12/3: $801"></div>
+              <div class="bar-date">12/3</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 2.912487761235524%;"
+                   title="12/4: $624"></div>
+              <div class="bar-date">12/4</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 0.8316529084062295%;"
+                   title="12/5: $178"></div>
+              <div class="bar-date">12/5</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 3.459786183711843%;"
+                   title="12/6: $742"></div>
+              <div class="bar-date">12/6</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 0.9239188488867681%;"
+                   title="12/7: $198"></div>
+              <div class="bar-date">12/7</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 100.0%;"
+                   title="12/8: $21,438"></div>
+              <div class="bar-date">12/8</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 18.510376186617897%;"
+                   title="12/9: $3,968"></div>
+              <div class="bar-date">12/9</div>
+            </div>
+            
+          </div>
+        </div>
+      
+    </div>
+    
+    <div class="game-row" onclick="toggleDetail('ms_sgmy')">
+      <div class="dot ok"></div>
+      <div class="game-name">MS-SGMY</div>
+
+      
+        <div>$3,700</div>
+        <div>882</div>
+        <div>26</div>
+        <div class="change-down">
+          
+            -59.5%
+          
+        </div>
+        <div>
+          
+          
+            <div class="progress-track">
+              <div class="progress-fill ok" style="width: 100%;"></div>
+            </div>
+            <div class="progress-label">136.7%</div>
+          
+        </div>
+        <div>
+          
+            <span class="period-ach-badge ok">
+              145.5%
+            </span>
+          
+        </div>
+      
+    </div>
+
+    <div class="game-detail" id="detail-ms_sgmy">
+      
+        <div class="insight-box ">
+          【系統摘要】營收 $3,700（日達成率 136.7%），較昨日 -59.5%，前 6 日平均 $2,046；本月累計達成 48.5%（時間進度 29%，領先時間進度）；同期進行中活動同 MS-TWHKMO。
+        </div>
+
+        <div class="metric-cards">
+          <div class="metric-card">
+            <div class="label">ARPU</div>
+            <div class="value">$4.19</div>
+          </div>
+          <div class="metric-card">
+            <div class="label">ARPPU</div>
+            <div class="value">$50.00</div>
+          </div>
+          <div class="metric-card">
+            <div class="label">Pay Rate</div>
+            <div class="value">8.00%</div>
+          </div>
+          <div class="metric-card">
+            <div class="label">月營收達成率</div>
+            <div class="value highlight">
+              
+              48%
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="label">即期(9/1~今日)累計達成率</div>
+            <div class="value highlight">
+              
+              146%
+            </div>
+          </div>
+        </div>
+
+        <div class="trend-chart">
+          <div class="title">近 7 日營收趨勢</div>
+          
+          <div class="bars">
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 8.321346209676976%;"
+                   title="12/3: $760"></div>
+              <div class="bar-date">12/3</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 18.92044676457216%;"
+                   title="12/4: $1,727"></div>
+              <div class="bar-date">12/4</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 2.435622846562991%;"
+                   title="12/5: $222"></div>
+              <div class="bar-date">12/5</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 3.5022486127620414%;"
+                   title="12/6: $320"></div>
+              <div class="bar-date">12/6</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 1.329557343733738%;"
+                   title="12/7: $121"></div>
+              <div class="bar-date">12/7</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 100.0%;"
+                   title="12/8: $9,128"></div>
+              <div class="bar-date">12/8</div>
+            </div>
+            
+            <div class="bar-col">
+              <div class="bar" style="height: 40.53353199274747%;"
+                   title="12/9: $3,700"></div>
+              <div class="bar-date">12/9</div>
+            </div>
+            
+          </div>
+        </div>
+      
+    </div>
+    
+  </div>
+
+  <p style="margin-top: var(--spacing-lg); color: var(--color-text-secondary); font-size: var(--font-size-xs);">
+    本階段「今日重點」為人工填寫欄位，AI 自動歸因將於下一階段接入。
+  </p>
+</div>
+
+<script>
+function toggleDetail(gameId) {
+  const el = document.getElementById('detail-' + gameId);
+  if (!el) return;
+  el.classList.toggle('open');
+}
+
+function copySummary() {
+  const games = [{"achievement": {"nru_ach_rate": 0.5778, "revenue_ach_rate": 0.6957}, "cumulative_total": {"arppu": 426.46, "arpu": 59.79, "npu": 46818, "nru": 333947, "pay_rate": 0.14, "revenue": 19965852.8}, "daily": {"arppu": 51.41, "arpu": 2.48, "dau": 1284, "npu": 2, "nru": 26, "pay_rate": 0.05, "pu": 62, "revenue": 3187.22}, "error": null, "game_id": "gno_twhkmo", "game_name": "GNO-TWHKMO", "insight_source": "system", "insight_text": "\u3010\u7cfb\u7d71\u6458\u8981\u3011\u71df\u6536 $3,187\uff08\u65e5\u9054\u6210\u7387 69.6%\uff09\uff0c\u8f03\u6628\u65e5 +69.4%\uff0c\u524d 6 \u65e5\u5e73\u5747 $4,124\uff1b\u672c\u6708\u7d2f\u8a08\u9054\u6210 27.2%\uff08\u6642\u9593\u9032\u5ea6 29%\uff0c\u8207\u6642\u9593\u9032\u5ea6\u76f8\u7576\uff09\uff1b\u540c\u671f\u9032\u884c\u4e2d\u6d3b\u52d5\uff1a\u5e78\u904b\u9023\u7dda\u6a5f\uff08\u81f312/9\uff09\u3001\u53cd\u8f49\u5927\u4f5c\u6230\uff08\u81f312/9\uff09\u3001\u8a02\u55ae\u5927\u4f5c\u6230\uff08\u81f312/16\uff09\u3002", "kpi_targets": {"nru_target": 45.0, "revenue_target": 4581.0}, "monthly": {"ach_rate": 0.2724, "arppu": 121.27, "arpu": 17.45, "kpi_target": 150000.0, "mau": 2342, "mpu": 337, "pay_rate": 0.14, "revenue": 40866.52}, "revenue_change_vs_yesterday": 69.38, "status": "critical", "trend_7d": [{"date": "12/3", "revenue": 7154.51}, {"date": "12/4", "revenue": 6654.23}, {"date": "12/5", "revenue": 3129.01}, {"date": "12/6", "revenue": 2537.49}, {"date": "12/7", "revenue": 3388.88}, {"date": "12/8", "revenue": 1881.74}, {"date": "12/9", "revenue": 3187.22}]}, {"achievement": {"nru_ach_rate": 2.0, "revenue_ach_rate": 0.6318}, "cumulative_total": {"arppu": 305.53, "arpu": 49.38, "npu": 21036, "nru": 130147, "pay_rate": 0.16, "revenue": 6427157.59}, "daily": {"arppu": 27.85, "arpu": 1.47, "dau": 1325, "npu": 5, "nru": 50, "pay_rate": 0.05, "pu": 70, "revenue": 1949.23}, "error": null, "game_id": "gno_sgmy", "game_name": "GNO-SGMY", "insight_source": "system", "insight_text": "\u3010\u7cfb\u7d71\u6458\u8981\u3011\u71df\u6536 $1,949\uff08\u65e5\u9054\u6210\u7387 63.2%\uff09\uff0c\u8f03\u6628\u65e5 -41.0%\uff0c\u524d 6 \u65e5\u5e73\u5747 $4,314\uff1b\u672c\u6708\u7d2f\u8a08\u9054\u6210 33.1%\uff08\u6642\u9593\u9032\u5ea6 29%\uff0c\u8207\u6642\u9593\u9032\u5ea6\u76f8\u7576\uff09\uff1b\u540c\u671f\u9032\u884c\u4e2d\u6d3b\u52d5\u540c GNO-TWHKMO\u3002", "kpi_targets": {"nru_target": 25.0, "revenue_target": 3085.0}, "monthly": {"ach_rate": 0.3306, "arppu": 80.8, "arpu": 14.57, "kpi_target": 120000.0, "mau": 2722, "mpu": 491, "pay_rate": 0.18, "revenue": 39671.2}, "revenue_change_vs_yesterday": -40.95, "status": "critical", "trend_7d": [{"date": "12/3", "revenue": 5756.15}, {"date": "12/4", "revenue": 2710.54}, {"date": "12/5", "revenue": 4769.21}, {"date": "12/6", "revenue": 3145.05}, {"date": "12/7", "revenue": 6199.54}, {"date": "12/8", "revenue": 3300.83}, {"date": "12/9", "revenue": 1949.23}]}, {"achievement": {"nru_ach_rate": 10.0, "revenue_ach_rate": 1.6702}, "cumulative_total": {"arppu": 1124.8, "arpu": 71.38, "npu": 12252, "nru": 193069, "pay_rate": 0.06, "revenue": 13781002.83}, "daily": {"arppu": 93.19, "arpu": 2.24, "dau": 1620, "npu": 0, "nru": 20, "pay_rate": 0.02, "pu": 39, "revenue": 3634.37}, "error": null, "game_id": "csb", "game_name": "CSB", "insight_source": "system", "insight_text": "\u3010\u7cfb\u7d71\u6458\u8981\u3011\u71df\u6536 $3,634\uff08\u65e5\u9054\u6210\u7387 167.0%\uff09\uff0c\u8f03\u6628\u65e5 +134.4%\uff0c\u524d 6 \u65e5\u5e73\u5747 $1,922\uff1b\u672c\u6708\u7d2f\u8a08\u9054\u6210 25.8%\uff08\u6642\u9593\u9032\u5ea6 29%\uff0c\u8207\u6642\u9593\u9032\u5ea6\u76f8\u7576\uff09\uff1b\u540c\u671f\u9032\u884c\u4e2d\u6d3b\u52d5\uff1a\u8a31\u9858\u6230\u4ee4\uff0f\u72e9\u7375\u6230\u4ee4\uff08\u81f312/15\uff09\u3001\u9b2a\u9b42\uff0b7\u65e5\u4efb\u52d9\uff08\u81f312/15\uff09\u3001\u6539\u7248\u524d\u6d3b\u52d5\uff08\u81f312/15\uff09 \u7b494\u9805\u3002", "kpi_targets": {"nru_target": 2.0, "revenue_target": 2176.0}, "monthly": {"ach_rate": 0.2583, "arppu": 118.86, "arpu": 9.74, "kpi_target": 81000.0, "mau": 2148, "mpu": 176, "pay_rate": 0.08, "revenue": 20918.97}, "revenue_change_vs_yesterday": 134.37, "status": "ok", "trend_7d": [{"date": "12/3", "revenue": 1835.55}, {"date": "12/4", "revenue": 3017.92}, {"date": "12/5", "revenue": 2476.55}, {"date": "12/6", "revenue": 1562.69}, {"date": "12/7", "revenue": 1086.0}, {"date": "12/8", "revenue": 1550.72}, {"date": "12/9", "revenue": 3634.37}]}, {"achievement": {"nru_ach_rate": 4.875, "revenue_ach_rate": 0.7949}, "cumulative_total": {"arppu": 294.88, "arpu": 34.6, "npu": 57289, "nru": 488304, "pay_rate": 0.12, "revenue": 16893340.27}, "daily": {"arppu": 33.35, "arpu": 3.71, "dau": 1070, "npu": 1, "nru": 39, "pay_rate": 0.11, "pu": 119, "revenue": 3968.26}, "error": null, "game_id": "ms_twhkmo", "game_name": "MS-TWHKMO", "insight_source": "system", "insight_text": "\u3010\u7cfb\u7d71\u6458\u8981\u3011\u71df\u6536 $3,968\uff08\u65e5\u9054\u6210\u7387 79.5%\uff09\uff0c\u8f03\u6628\u65e5 -81.5%\uff0c\u524d 6 \u65e5\u5e73\u5747 $3,997\uff1b\u672c\u6708\u7d2f\u8a08\u9054\u6210 45.5%\uff08\u6642\u9593\u9032\u5ea6 29%\uff0c\u9818\u5148\u6642\u9593\u9032\u5ea6\uff09\uff1b\u540c\u671f\u9032\u884c\u4e2d\u6d3b\u52d5\uff1a\u82f1\u96c4\u6316\u5bf6\u6d3b\u52d5\uff08\u81f312/14\uff09\u3001\u795e\u71c8\u8a31\u9858\uff08\u81f312/14\uff09\u3002", "kpi_targets": {"nru_target": 8.0, "revenue_target": 4992.0}, "monthly": {"ach_rate": 0.4548, "arppu": 102.64, "arpu": 22.26, "kpi_target": 65000.0, "mau": 1328, "mpu": 288, "pay_rate": 0.22, "revenue": 29560.66}, "revenue_change_vs_yesterday": -81.49, "status": "warning", "trend_7d": [{"date": "12/3", "revenue": 801.11}, {"date": "12/4", "revenue": 624.38}, {"date": "12/5", "revenue": 178.29}, {"date": "12/6", "revenue": 741.71}, {"date": "12/7", "revenue": 198.07}, {"date": "12/8", "revenue": 21438.03}, {"date": "12/9", "revenue": 3968.26}]}, {"achievement": {"nru_ach_rate": 1.5294, "revenue_ach_rate": 1.3668}, "cumulative_total": {"arppu": 144.38, "arpu": 11.22, "npu": 47658, "nru": 613032, "pay_rate": 0.08, "revenue": 6880711.6}, "daily": {"arppu": 50.0, "arpu": 4.19, "dau": 882, "npu": 1, "nru": 26, "pay_rate": 0.08, "pu": 74, "revenue": 3699.84}, "error": null, "game_id": "ms_sgmy", "game_name": "MS-SGMY", "insight_source": "system", "insight_text": "\u3010\u7cfb\u7d71\u6458\u8981\u3011\u71df\u6536 $3,700\uff08\u65e5\u9054\u6210\u7387 136.7%\uff09\uff0c\u8f03\u6628\u65e5 -59.5%\uff0c\u524d 6 \u65e5\u5e73\u5747 $2,046\uff1b\u672c\u6708\u7d2f\u8a08\u9054\u6210 48.5%\uff08\u6642\u9593\u9032\u5ea6 29%\uff0c\u9818\u5148\u6642\u9593\u9032\u5ea6\uff09\uff1b\u540c\u671f\u9032\u884c\u4e2d\u6d3b\u52d5\u540c MS-TWHKMO\u3002", "kpi_targets": {"nru_target": 17.0, "revenue_target": 2707.0}, "monthly": {"ach_rate": 0.4846, "arppu": 78.52, "arpu": 12.51, "kpi_target": 35000.0, "mau": 1356, "mpu": 216, "pay_rate": 0.16, "revenue": 16959.76}, "revenue_change_vs_yesterday": -59.47, "status": "ok", "trend_7d": [{"date": "12/3", "revenue": 759.56}, {"date": "12/4", "revenue": 1727.03}, {"date": "12/5", "revenue": 222.32}, {"date": "12/6", "revenue": 319.68}, {"date": "12/7", "revenue": 121.36}, {"date": "12/8", "revenue": 9127.85}, {"date": "12/9", "revenue": 3699.84}]}];
+  const monthlyOverview = {"all": {"ach_rate": 0.3281, "actual": 147977.11, "target": 451000.0}, "month_label": "12\u6708\u4efd", "sgmy": {"ach_rate": 0.3654, "actual": 56630.96, "target": 155000.0}, "twhkmo": {"ach_rate": 0.3086, "actual": 91346.15, "target": 296000.0}};
+  const dailyOverview = {"all": {"ach_rate": 1.1092, "actual": 147977.11, "target": 133409.0}, "by_game": {"csb": {"ach_rate": 1.0517, "actual": 20918.97, "target": 19891.0}, "gno_sgmy": {"ach_rate": 1.1331, "actual": 39671.2, "target": 35011.0}, "gno_twhkmo": {"ach_rate": 0.9337, "actual": 40866.52, "target": 43769.0}, "ms_sgmy": {"ach_rate": 1.4553, "actual": 16959.76, "target": 11654.0}, "ms_twhkmo": {"ach_rate": 1.2806, "actual": 29560.66, "target": 23084.0}}, "period_label": "12/1~12/9", "sgmy": {"ach_rate": 1.2136, "actual": 56630.96, "target": 46665.0}, "twhkmo": {"ach_rate": 1.0531, "actual": 91346.15, "target": 86744.0}};
+  let lines = ["GSTPE 全產品日報 — 2026-12-09", ""];
+
+  const fmtBucket = function (label, m) {
+    const ach = (typeof m.ach_rate === 'number') ? (m.ach_rate * 100).toFixed(1) + '%' : m.ach_rate;
+    const target = (typeof m.target === 'number') ? '$' + m.target.toLocaleString() : m.target;
+    return label + "達成率 " + ach + "（營收 $" + m.actual.toLocaleString() + " / 目標 " + target + "）";
+  };
+
+  if (dailyOverview && dailyOverview.all) {
+    lines.push("累計達成率總覽" + (dailyOverview.period_label ? "（" + dailyOverview.period_label + "）" : "") + "：");
+    lines.push("　" + fmtBucket("全產品", dailyOverview.all));
+    lines.push("　" + fmtBucket("TWHKMO", dailyOverview.twhkmo));
+    lines.push("　" + fmtBucket("SGMY", dailyOverview.sgmy));
+    lines.push("");
+  }
+
+  if (monthlyOverview && monthlyOverview.month_label) {
+    lines.push(monthlyOverview.month_label + "達成率總覽：");
+    lines.push("　" + fmtBucket("全產品", monthlyOverview.all));
+    lines.push("　" + fmtBucket("TWHKMO", monthlyOverview.twhkmo));
+    lines.push("　" + fmtBucket("SGMY", monthlyOverview.sgmy));
+    lines.push("");
+  }
+
+  games.forEach(function (g) {
+    if (g.status === 'data_error') {
+      lines.push(g.game_name + "：資料抓取失敗");
+      return;
+    }
+    const rev = g.daily.revenue != null ? '$' + g.daily.revenue.toLocaleString() : '—';
+    const dau = g.daily.dau != null ? g.daily.dau.toLocaleString() : '資料尚未就緒';
+    const nru = g.daily.nru != null ? g.daily.nru.toLocaleString() : '—';
+    const ach = (typeof g.achievement.revenue_ach_rate === 'number')
+      ? (g.achievement.revenue_ach_rate * 100).toFixed(1) + '%'
+      : g.achievement.revenue_ach_rate;
+    lines.push(g.game_name + "：營收 " + rev + "，DAU " + dau + "，NRU " + nru + "，本日營收達成率 " + ach);
+    if (g.insight_text) lines.push("　" + g.insight_text);
+  });
+  const text = lines.join("\n");
+  navigator.clipboard.writeText(text).then(function () {
+    alert("已複製摘要到剪貼簿");
+  });
+}
+</script>
+</body>
+</html>
